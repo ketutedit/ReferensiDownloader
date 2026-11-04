@@ -73,6 +73,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Instagram Download All folder patch failed." }
           python "$env:GITHUB_WORKSPACE\patches\patch_windows_tiktok_photos.py" "$env:SOURCE_ROOT"
           if ($LASTEXITCODE -ne 0) { throw "TikTok Photo/Carousel patch failed." }
+          python "$env:GITHUB_WORKSPACE\patches\patch_windows_download_cookiefile.py" "$env:SOURCE_ROOT"
+          if ($LASTEXITCODE -ne 0) { throw "Download cookie-file propagation patch failed." }
           python -m py_compile "$env:SOURCE_ROOT\core.py" "$env:SOURCE_ROOT\app.py"
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
 
@@ -128,6 +130,12 @@ jobs:
         run: |
           & "$env:TEST_PYTHON" "$env:GITHUB_WORKSPACE\tests\test_windows_tiktok_photo.py" "$env:SOURCE_ROOT"
           if ($LASTEXITCODE -ne 0) { throw "TikTok Photo/Carousel regression test failed." }
+
+      - name: Test Windows DownloadWorker cookies.txt propagation
+        shell: pwsh
+        run: |
+          & "$env:TEST_PYTHON" "$env:GITHUB_WORKSPACE\tests\test_windows_download_cookiefile.py" "$env:SOURCE_ROOT"
+          if ($LASTEXITCODE -ne 0) { throw "Download cookies.txt propagation regression test failed." }
 
       - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
