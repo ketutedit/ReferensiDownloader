@@ -63,6 +63,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Instagram Story engine patch failed." }
           python "$env:GITHUB_WORKSPACE\patches\patch_windows_time_range.py" "$env:SOURCE_ROOT"
           if ($LASTEXITCODE -ne 0) { throw "Time Range segment patch failed." }
+          python "$env:GITHUB_WORKSPACE\patches\patch_windows_youtube_js_runtime.py" "$env:SOURCE_ROOT"
+          if ($LASTEXITCODE -ne 0) { throw "YouTube Deno runtime patch failed." }
           python "$env:GITHUB_WORKSPACE\patches\patch_windows_facebook_story.py" "$env:SOURCE_ROOT"
           if ($LASTEXITCODE -ne 0) { throw "Facebook Story patch failed." }
           python "$env:GITHUB_WORKSPACE\patches\patch_windows_facebook_post.py" "$env:SOURCE_ROOT"
@@ -100,6 +102,12 @@ jobs:
         run: |
           & "$env:TEST_PYTHON" "$env:GITHUB_WORKSPACE\tests\test_windows_time_range.py" "$env:SOURCE_ROOT"
           if ($LASTEXITCODE -ne 0) { throw "Time Range regression test failed." }
+
+      - name: Test Windows YouTube JavaScript runtime support
+        shell: pwsh
+        run: |
+          & "$env:TEST_PYTHON" "$env:GITHUB_WORKSPACE\tests\test_windows_youtube_js_runtime.py" "$env:SOURCE_ROOT"
+          if ($LASTEXITCODE -ne 0) { throw "YouTube JavaScript runtime regression test failed." }
 
       - name: Test Windows Instagram Story engine
         shell: pwsh
