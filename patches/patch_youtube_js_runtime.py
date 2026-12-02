@@ -97,24 +97,11 @@ def _ensure_youtube_js_runtime() -> str:
     else:
         raise RuntimeError(f"Arsitektur Mac tidak didukung untuk Deno: {machine}")
 
-    # First use a compatible system Deno if one is already installed.
-    # Finder-launched apps can have a reduced PATH, so check common Homebrew paths.
-    system_candidates = []
+    # Reuse a compatible system Deno when it is visible to the GUI process.
+    # If Finder has a reduced PATH, the app downloads a private verified copy.
     located = shutil.which("deno")
-    if located:
-        system_candidates.append(Path(located))
-    system_candidates.extend([
-        Path("/opt/homebrew/bin/deno"),
-        Path("/usr/local/bin/deno"),
-    ])
-    seen = set()
-    for candidate in system_candidates:
-        candidate_text = str(candidate)
-        if candidate_text in seen:
-            continue
-        seen.add(candidate_text)
-        if candidate.is_file() and _deno_version_is_supported(candidate):
-            return candidate_text
+    if located and Path(located).is_file() and _deno_version_is_supported(located):
+        return str(located)
 
     now = time.time()
     cached_state = {}
@@ -286,21 +273,23 @@ def patch_core(source_root: Path) -> None:
         "insert YouTube JavaScript runtime helpers",
     )
 
-    text = replace_once(
-        text,
-        '''    opts.update(_youtube_engine_options(url, player_clients))
+    download_options_anchor = '''    opts.update(_youtube_engine_options(url, player_clients))
     opts.update(_cookie_options(cookie_browser))
-''',
-        '''    opts.update(_youtube_engine_options(url, player_clients))
+'''
+    download_options_replacement = '''    opts.update(_youtube_engine_options(url, player_clients))
     if _is_youtube_url(url):
         # yt-dlp needs a JavaScript runtime to solve YouTube player challenges.
         # Use a verified, per-user Deno binary instead of relying on GUI PATH.
         deno_path = _ensure_youtube_js_runtime()
         opts["js_runtimes"] = {"deno": {"path": deno_path}}
     opts.update(_cookie_options(cookie_browser))
-''',
-        "pass verified Deno runtime to yt-dlp for YouTube downloads",
-    )
+'''
+    download_options_count = text.count(download_options_anchor)
+    if download_options_count < 1:
+        raise RuntimeError(
+            "Patch 'pass verified Deno runtime' found no yt-dlp download option builders."
+        )
+    text = text.replace(download_options_anchor, download_options_replacement)
 
     compile(text, str(path), "exec")
     path.write_text(text, encoding="utf-8")
